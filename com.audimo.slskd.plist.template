@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTD/PropertyList-1.0.dtd">
+<!--
+  launchd agent for the audimo-slskd addon (native).
+
+  Install:
+    cp com.audimo.slskd.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.audimo.slskd.plist
+
+  Uninstall:
+    launchctl unload ~/Library/LaunchAgents/com.audimo.slskd.plist
+    rm ~/Library/LaunchAgents/com.audimo.slskd.plist
+
+  Restart after editing server.py:
+    launchctl kickstart -k gui/$UID/com.audimo.slskd
+
+  Logs:
+    tail -f ~/.tunnel/audimo-slskd.log
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.audimo.slskd</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string><your-clone-of-this-repo>/run_native.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string><your-clone-of-this-repo></string>
+
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>StandardOutPath</key>
+    <string><your-home>/.audimo/audimo-slskd.log</string>
+    <key>StandardErrorPath</key>
+    <string><your-home>/.audimo/audimo-slskd.log</string>
+
+    <!-- Inherit a sane PATH so /opt/homebrew tools (python, ffmpeg)
+         are findable. launchd resets PATH to a minimal default
+         otherwise and the venv's python isn't called by absolute
+         path here (run_native.sh does that). -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+</dict>
+</plist>
