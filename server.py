@@ -135,11 +135,18 @@ MANIFEST = {
 # ──────────────────────────────────────────────────────────────────
 # App + middleware
 # ──────────────────────────────────────────────────────────────────
-app = FastAPI(title=MANIFEST["name"], version=MANIFEST["version"])
+app = FastAPI(
+    title=MANIFEST["name"],
+    version=MANIFEST["version"],
+    docs_url="/docs" if str(os.environ.get("AUDIMO_DEBUG", "")).lower() in {"1", "true", "yes"} else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if str(os.environ.get("AUDIMO_DEBUG", "")).lower() in {"1", "true", "yes"} else None,
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
