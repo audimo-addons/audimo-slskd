@@ -19,13 +19,14 @@ fi
 
 export TUNNEL_ACCESS_LOG_OK=1
 
-echo "[run] starting audimo-slskd on http://0.0.0.0:9006"
+ADDON_HOST="${AUDIMO_ADDON_HOST:-${TUNNEL_ADDON_HOST:-127.0.0.1}}"
+echo "[run] starting audimo-slskd on http://${ADDON_HOST}:9006"
 
 # --reload hot-restarts uvicorn on .py edits (~1 sec). Safe in
 # launchd because uvicorn handles SIGTERM cleanly. The watcher
 # scans only this directory; the venv is excluded.
 exec .venv/bin/uvicorn server:app \
-  --host 0.0.0.0 \
+  --host "${ADDON_HOST}" \
   --port 9006 \
   --proxy-headers \
   --no-access-log \
