@@ -43,7 +43,7 @@ from fastapi.responses import StreamingResponse, Response, FileResponse, JSONRes
 MANIFEST = {
     "id": "audimo-slskd",
     "name": "Audimo Soulseek",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": (
         "Local-only Soulseek peer-source addon. Runs alongside slskd "
         "on the user's own machine."
