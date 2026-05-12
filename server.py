@@ -721,7 +721,13 @@ async def _slskd_stream_events(source: dict, track: dict, cfg: dict, request: Re
 
     yield _sse({"type": "progress", "pct": 5, "message": f"Asking {username}…"})
 
-    # Quick presence check — slskd's enqueue endpoint hangs on offline users.
+    # Quick presence check — slskd's enqueue endpoint hangs for the
+    # full transfer timeout when the user is offline. Previously any
+    # exception here was swallowed and we'd proceed to enqueue anyway,
+    # which produced a long no-op transfer for an unreachable peer.
+    # Fail-fast on a real "Offline" response; only fall through to
+    # enqueue when slskd itself was unreachable (no signal either
+    # way) or returned a non-200 we can't interpret.
     try:
         async with httpx.AsyncClient(timeout=6) as client:
             sr = await client.get(
@@ -734,8 +740,19 @@ async def _slskd_stream_events(source: dict, track: dict, cfg: dict, request: Re
                     yield _sse({"type": "error", "code": "slskd_offline", "retryable": True,
                                 "message": f"{username} is offline."})
                     return
-    except Exception:
-        pass
+            # Non-200 from a reachable slskd → upstream rejected the
+            # status query (auth issue, user not in shared list).
+            # Surface this so the source picker can fall through to
+            # the next peer instead of hanging on enqueue.
+            elif sr.status_code in (401, 403, 404):
+                yield _sse({"type": "error", "code": "slskd_offline", "retryable": True,
+                            "message": f"slskd can't see {username} (HTTP {sr.status_code})."})
+                return
+    except Exception as e:
+        # slskd itself didn't answer — log + proceed to enqueue,
+        # which will fail loudly if slskd is really down rather than
+        # spinning on an unreachable peer forever.
+        print(f"[slskd] presence check failed: {type(e).__name__}: {e}", flush=True)
 
     yield _sse({"type": "progress", "pct": 15, "message": f"Enqueuing from {username}…"})
 
